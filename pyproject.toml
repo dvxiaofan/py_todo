@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "todo-cli"
+version = "0.1.0"
+description = "A minimal todo CLI tool with JSON storage"
+requires-python = ">=3.9"
+authors = [{ name = "ccfun" }]
+license = { text = "MIT" }
+
+[project.scripts]
+todo = "todo_cli.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["todo_cli*"]
+exclude = ["tests*"]
