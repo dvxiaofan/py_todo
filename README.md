@@ -1,58 +1,66 @@
 # todo-cli
 
-一个极简的待办事项 CLI 工具，使用 Python 标准库 + 本地 JSON 文件存储。
+一个极简的待办事项工具，同时提供 **CLI** 和 **Web** 两种界面，共享 JSON 存储。
 
 ## 功能
 
-- `add` 添加待办
-- `list` 列出待办（默认隐藏已完成，`--all` 显示全部）
-- `done` 标记完成
-- `delete` 删除待办
+- 4 个 CLI 子命令：`add` / `list` / `done` / `delete`
+- Web 界面：Vue 3 SPA，FastAPI 后端，多用户隔离
+- 共享 `storage.py`：业务逻辑写一次，两端复用
 
 ## 安装
 
 ```bash
-# 方式一：开发模式安装（推荐，会注册 `todo` 命令）
+# CLI only（无外部依赖）
 python3 -m venv .venv
 .venv/bin/pip install -e .
 
-# 方式二：直接运行，无需安装
-python3 -m todo_cli ...
+# CLI + Web（含 FastAPI / uvicorn / httpx）
+.venv/bin/pip install -e .[all]
 ```
+
+可选 extras：
+- `web` — `fastapi`, `uvicorn`
+- `test` — `httpx`（仅 TestClient 需要）
+- `all` — 上述全部
 
 > macOS Homebrew Python 默认启用 PEP 668，必须使用 venv 或 `pipx`。
 
-## 使用
+## CLI 使用
 
 ```bash
-# 添加
-todo add "买牛奶"
-# -> [1] 买牛奶
-
-todo add "写文档"
-# -> [2] 写文档
-
-# 列出（默认只显示未完成）
-todo list
-# -> [1] 买牛奶
-
-# 列出全部
-todo list --all
-# -> [1] 买牛奶 ✓
-# -> [2] 写文档
-
-# 标记完成
-todo done 1
-# -> ✓ 已完成: [1] 买牛奶 ✓
-
-# 删除
-todo delete 2
-# -> 已删除: [2] 写文档
+todo add "买牛奶"          # -> [1] 买牛奶
+todo add "写文档"          # -> [2] 写文档
+todo list                  # 默认只显示未完成
+todo list --all            # 包含已完成
+todo done 1                # -> ✓ 已完成: [1] 买牛奶 ✓
+todo delete 2              # -> 已删除: [2] 写文档
 ```
+
+## Web 使用
+
+```bash
+.venv/bin/python -m todo_cli.web --port 8000
+# 浏览器打开 http://127.0.0.1:8000
+```
+
+Vue 3 SPA 通过 `<script src="https://unpkg.com/vue@3">` 加载，无构建步骤。
+
+多用户通过 cookie 隔离：每个用户对应一个 `~/.todo-{name}.json` 文件。首次访问浏览器会自动生成名为 `default` 的 cookie，可以在浏览器开发者工具里改名测试。
 
 ## 存储
 
-数据存储在 `~/.todo.json`，结构如下：
+CLI 默认：`~/.todo.json`
+Web 默认：`~/.todo-default.json`（每用户一个 `~/.todo-{user}.json`）
+
+CLI 路径覆盖：
+
+```bash
+TODO_FILE=/path/to/file.json todo add "x"     # 环境变量
+todo --file /path/to/file.json add "x"         # 命令行参数
+```
+
+JSON 结构：
 
 ```json
 {
@@ -63,41 +71,41 @@ todo delete 2
 }
 ```
 
-可通过两种方式覆盖：
-
-```bash
-TODO_FILE=/path/to/file.json todo add "x"     # 环境变量
-todo --file /path/to/file.json add "x"         # 命令行参数
-```
-
-参数优先级：`--file` > `$TODO_FILE` > `~/.todo.json`。
-
-## 退出码
+## 退出码（CLI）
 
 - `0` 成功
 - `1` 业务错误（如 ID 不存在）
-- `2` 参数错误（如缺少子命令、未知子命令）
+- `2` 参数错误（缺少子命令、未知子命令等）
+
+HTTP 状态码（Web）：
+
+- `200/201` 成功
+- `400` 请求体不合法（空标题、非法 user 标识）
+- `404` ID 不存在
+- `422` Pydantic 校验失败
 
 ## 开发
 
 ```bash
-# 运行测试（26 个用例）
-python3 -m unittest discover -v
+# 运行全部测试（37 个用例：14 存储 + 12 CLI + 11 web）
+.venv/bin/python -m unittest discover -v
 
 # 项目结构
-├── pyproject.toml          # 项目元数据 + console_scripts 入口
+├── pyproject.toml
 ├── todo_cli/
 │   ├── __init__.py
-│   ├── __main__.py         # 允许 python -m todo_cli
+│   ├── __main__.py         # python -m todo_cli 入口（CLI）
 │   ├── cli.py              # argparse + 子命令路由
-│   ├── storage.py          # JSON CRUD + 原子写入
-│   └── models.py           # Todo dataclass
+│   ├── storage.py          # JSON CRUD + 原子写入（CLI 和 Web 共享）
+│   ├── models.py           # Todo dataclass
+│   ├── web.py              # FastAPI 路由 + Vue 静态服务
+│   └── static/
+│       └── index.html      # Vue 3 SPA
 └── tests/
     ├── test_storage.py     # 存储层单元测试
-    └── test_cli.py         # CLI 集成测试
+    ├── test_cli.py         # CLI 集成测试
+    └── test_web.py         # FastAPI TestClient 集成测试
 ```
-
-无外部依赖，仅使用 Python 3.9+ 标准库。
 
 ## License
 

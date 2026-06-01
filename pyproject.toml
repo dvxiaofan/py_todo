@@ -4,11 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "todo-cli"
-version = "0.1.0"
-description = "A minimal todo CLI tool with JSON storage"
+version = "0.2.0"
+description = "A minimal todo tool with CLI and web interfaces, JSON storage"
 requires-python = ">=3.9"
 authors = [{ name = "ccfun" }]
 license = { text = "MIT" }
+
+[project.optional-dependencies]
+web = ["fastapi>=0.100", "uvicorn>=0.20"]
+test = ["httpx>=0.24"]
+all = ["fastapi>=0.100", "uvicorn>=0.20", "httpx>=0.24"]
 
 [project.scripts]
 todo = "todo_cli.cli:main"
@@ -16,3 +21,6 @@ todo = "todo_cli.cli:main"
 [tool.setuptools.packages.find]
 include = ["todo_cli*"]
 exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+todo_cli = ["static/*.html"]
